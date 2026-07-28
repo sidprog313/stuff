@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flash Number</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Caveat:wght@700&family=Courier+Prime:wght@700&family=DM+Serif+Display&family=IBM+Plex+Mono:wght@500&family=Playfair+Display:ital,wght@1,900&family=Righteous&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0b0f;
+    --panel: #131318;
+    --ink: #f2f0ea;
+    --dim: #6b6b76;
+    --hairline: #232329;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'IBM Plex Mono', monospace;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .stage {
+    width: min(92vw, 640px);
+    aspect-ratio: 1 / 1;
+    max-height: 86vh;
+    border: 1px solid var(--hairline);
+    border-radius: 18px;
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: clamp(24px, 4vw, 48px);
+    position: relative;
+  }
+
+  .eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--dim);
+    align-self: flex-start;
+  }
+
+  .count {
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: var(--dim);
+    align-self: flex-end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .frame {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .digit {
+    position: absolute;
+    line-height: 1;
+    user-select: none;
+    will-change: transform, opacity, filter;
+    text-shadow: 0 0 40px currentColor;
+  }
+
+  @keyframes flashIn {
+    0%   { opacity: 0; transform: scale(0.72) rotate(var(--tilt)); filter: blur(6px); }
+    12%  { opacity: 1; transform: scale(1.04) rotate(var(--tilt)); filter: blur(0); }
+    22%  { transform: scale(1) rotate(var(--tilt)); }
+    75%  { opacity: 1; transform: scale(1) rotate(var(--tilt)); }
+    100% { opacity: 0; transform: scale(0.9) rotate(var(--tilt)); filter: blur(4px); }
+  }
+
+  .digit.firing {
+    animation: flashIn 1s cubic-bezier(.2,.7,.3,1) forwards;
+  }
+
+  button.spark {
+    appearance: none;
+    border: 1px solid var(--hairline);
+    background: transparent;
+    color: var(--ink);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 16px 30px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  button.spark:hover {
+    border-color: var(--ink);
+  }
+
+  button.spark:active {
+    transform: translateY(1px);
+  }
+
+  button.spark:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .digit.firing { animation: none; opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="stage">
+    <div class="eyebrow">flash number</div>
+
+    <div class="frame" id="frame">
+      <!-- digits get injected here -->
+    </div>
+
+    <div class="count" id="count">strikes: 0</div>
+    <button class="spark" id="btn">press for a number</button>
+  </div>
+
+<script>
+  const frame = document.getElementById('frame');
+  const btn = document.getElementById('btn');
+  const countEl = document.getElementById('count');
+
+  const fonts = [
+    "'Bungee', system-ui",
+    "'Caveat', cursive",
+    "'Courier Prime', monospace",
+    "'DM Serif Display', serif",
+    "'Playfair Display', serif",
+    "'Righteous', sans-serif",
+    "'Space Grotesk', sans-serif",
+    "'IBM Plex Mono', monospace"
+  ];
+
+  const colors = [
+    '#ff5d5d', '#ffb84d', '#ffe94d', '#7bd88f',
+    '#4dd0e1', '#5c8dff', '#b18aff', '#ff6ec7',
+    '#ff8a3d', '#3ddc97'
+  ];
+
+  let strikes = 0;
+  let liveTimer = null;
+
+  function rand(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function fire() {
+    // clear anything currently on stage
+    frame.innerHTML = '';
+    clearTimeout(liveTimer);
+
+    const number = Math.floor(Math.random() * 1000);
+    const font = rand(fonts);
+    const color = rand(colors);
+    const tilt = (Math.random() * 10 - 5).toFixed(1) + 'deg';
+    const size = font.includes('Caveat') ? '9rem' : 'clamp(4.5rem, 22vw, 8rem)';
+
+    const digit = document.createElement('div');
+    digit.className = 'digit';
+    digit.textContent = number;
+    digit.style.fontFamily = font;
+    digit.style.color = color;
+    digit.style.fontSize = size;
+    digit.style.setProperty('--tilt', tilt);
+
+    frame.appendChild(digit);
+    // force reflow so the animation restarts every time
+    void digit.offsetWidth;
+    digit.classList.add('firing');
+
+    strikes += 1;
+    countEl.textContent = 'strikes: ' + strikes;
+
+    liveTimer = setTimeout(() => {
+      digit.remove();
+    }, 1000);
+  }
+
+  btn.addEventListener('click', fire);
+</script>
+
+</body>
+</html>
